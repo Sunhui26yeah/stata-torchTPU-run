@@ -1,0 +1,47 @@
+##### occurrence at 2027-01-01T01:51:02Z on tpu: cd ~/stata && python probe1.py (operator probe between attempts 0 and 1, vmfiles/probe1.py)
+WARNING: All log messages before absl::InitializeLog() is called are written to STDERR
+I0000 00:00:1798768239.680885    3694 pjrt_api.cc:119] GetPjrtApi was found for TPU at /home/user/stata/venv/lib/python3.12/site-packages/libtpu/libtpu.so
+I0000 00:00:1798768240.999686    3694 device_rt.cc:178] PjRt runtime initialization deferred for tpu
+Successfully renamed PrivateUse1 backend to 'tpu'. Device: device(type='tpu')
+Registered Python module for 'tpu'.
+Device type: tpu, Device index: default
+Initializing TPU distributed runtime
+I0000 00:00:1798768241.001776    3694 libtpu_version.cc:63] Setting libtpu version to: 0.0.55
+I0000 00:00:1798768241.008553    3694 pjrt_api.cc:168] The PJRT plugin has PJRT API version 0.120. The framework PJRT API version is 0.117.
+[libtpu] init: build=libtpu_lts_20261215_a_RC01 cl=1045660263 accelerator_type=v5litepod-1 worker_id=0 --deepsea_chips_per_host_bounds=1,1,1 --deepsea_host_bounds=1,1,1 --deepsea_hal_included_devicepaths= --deepsea_hal_included_devs=0 --runtime_metric_service_port=8431 --deepsea_slice_builder_worker_port=8471 --deepsea_slice_builder_worker_addresses=(1)[[ip]:8471]
+I0000 00:00:1798768241.407247    3694 pjrt_c_api_client.cc:188] PjRtCApiClient created.
+I0000 00:00:1798768241.421755    3856 compilation_cache_utils.cc:220] Tier-3 compilation cache root directory: 
+I0000 00:00:1798768241.421774    3856 tier2_compilation_cache.cc:81] Tier-2 compilation cache is disabled for world size 1.
+/home/user/stata/probe1.py:11: UserWarning: Sparse invariant checks are implicitly disabled. Memory errors (e.g. SEGFAULT) will occur when operating on a sparse tensor which violates the invariants, but checks incur performance overhead. To silence this warning, explicitly opt in or out. See `torch.sparse.check_sparse_tensor_invariants.__doc__` for guidance.  (Triggered internally at /__w/pytorch/pytorch/aten/src/ATen/Context.cpp:916.)
+  t('sparse_coo_tensor on tpu', lambda: torch.sparse_coo_tensor(torch.stack([r, c]).to(d), v, size=(64, 64), device=d))
+/home/user/stata/venv/lib/python3.12/site-packages/torch/jit/_serialization.py:176: FutureWarning: `torch.jit.load` is deprecated. Please switch to `torch.export`.
+  warnings.warn(
+/home/user/stata/venv/lib/python3.12/site-packages/torch/nn/functional.py:7151: UserWarning: //TorchTpu/Performance// TorchTPU only supports FLASH_ATTENTION SDPBackend for scaled_dot_product_attention when these conditions are met:
+- inputs have static shapes
+- dropout_p is in [0.0, 1.0) (current: 0)
+- inputs are float32 or bfloat16 (current: Half)
+- inputs have the same rank (query: 4, key: 4, value: 4)
+- query rank is at least 4 (current: 4)
+- batch size is at least 1
+- Head dimension (dim - 1) is less than 128 or divisible by 128
+(query shape: [2, 12, 197, 64])
+- attn_mask does not require gradient (current: 0) (Triggered internally at csrc/ops/scaled_dot_product_attention/scaled_dot_product_attention_aten_kernels.cc:264.)
+  attn_output = scaled_dot_product_attention(
+OK   topk on tpu (64, 4)
+OK   sparse_coo_tensor on tpu (64, 64)
+FAIL sparse W.T@z + W@z on tpu RuntimeError aten::as_strided(): sparse operators are not supported on TPU yet
+OK   bincount (47,)
+OK   einsum ij,ik->jk (47, 512)
+OK   einsum ij,ijk->k (512,)
+OK   bmm+diagonal (47, 512)
+clip dtype torch.float16 tpu:0
+OK   clip encode_image fp16 (2, 512)
+OK   clip encode_text (2, 512)
+I0000 00:00:1798768248.686302    3694 compilation_cache.cc:356] Compilation cache evicted.
+I0000 00:00:1798768248.686333    3694 compilation_cache.cc:211] CompilationCache final stats: num_cache_reqs=568
+num_cache_hits=488 {85.9%}
+num_compilations=80
+num_unbounded_dynamic_hits=0
+peak_compilation_memory_bytes=unknown
+
+
