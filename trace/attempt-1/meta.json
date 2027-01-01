@@ -1,0 +1,20 @@
+{
+ "attempt": 1,
+ "type": "smoke",
+ "sha": "8b2c05556c393c0d2df975c4529a727ca90b5843",
+ "branch": "attempt-1",
+ "pr": 14,
+ "start_utc": "2027-01-01T01:52:30Z",
+ "end_utc": "2027-01-01T01:53:00Z",
+ "exit_code": 1,
+ "wall_time_s": 30,
+ "consistency": {},
+ "consistent": "not applicable",
+ "error_first_line": "TypeError: only 0-dimensional arrays can be converted to Python scalars",
+ "fixes_issue": [
+  7,
+  8,
+  9
+ ],
+ "opened_issue": 16
+}
