@@ -1,0 +1,374 @@
+diff --git a/main.py b/main.py
+index f9bf955..5fe2769 100644
+--- a/main.py
++++ b/main.py
+@@ -94,7 +94,7 @@ def main():
+                  'vit_b16': 'ViT-B/16',
+                  'vit_b32': 'ViT-B/32',
+                  'vit_l14': 'ViT-L/14'}
+-    clip_model, preprocess = clip.load(backbones[args.backbone])
++    clip_model, preprocess = clip.load(backbones[args.backbone], device=DEVICE)  # on the accelerator, so CLIP keeps its fp16 weights (the CPU branch of clip.load casts to fp32)
+     clip_model.eval()
+ 
+     # Prepare dataset
+diff --git a/solvers/StatA.py b/solvers/StatA.py
+index 78687e2..e412383 100644
+--- a/solvers/StatA.py
++++ b/solvers/StatA.py
+@@ -1,6 +1,7 @@
+ import torch
+ import torch.nn.functional as F
+ import torch.nn as nn
++from utils import DEVICE
+ 
+ 
+ 
+@@ -23,8 +24,13 @@ def build_affinity_matrix(query_features, n_neighbors):
+     row_indices = torch.arange(num_rows).unsqueeze(1).repeat(1, n_neighbors).flatten()
+     col_indices = knn_index.flatten()
+     values = affinity[row_indices, col_indices].to(device)
+-    W = torch.sparse_coo_tensor(torch.stack([row_indices, col_indices]).to(device), values, size=(num_rows, num_cols),
+-                                device=device)
++    if device.type == 'cuda':
++        W = torch.sparse_coo_tensor(torch.stack([row_indices, col_indices]).to(device), values, size=(num_rows, num_cols),
++                                    device=device)
++    else:
++        # TorchTPU has no sparse kernels: same entries (unique (row, kNN col) pairs) in a dense N x N matrix
++        W = torch.zeros((num_rows, num_cols), dtype=values.dtype, device=device)
++        W[row_indices.to(device), col_indices.to(device)] = values
+     return W
+ 
+ 
+@@ -164,9 +170,9 @@ def update_beta(z, alpha, soft=False):
+ 
+ def StatA_solver(query_features, query_labels, clip_prototypes, alpha=1, soft_beta=False, lambda_y_hat=1, lambda_laplacian=1, n_neighbors=3, max_iter=10):
+     
+-    query_labels = query_labels.cuda().float()
+-    clip_prototypes = clip_prototypes.cuda().float()
+-    query_features = query_features.cuda().float()
++    query_labels = query_labels.to(DEVICE).float()
++    clip_prototypes = clip_prototypes.to(DEVICE).float()
++    query_features = query_features.to(DEVICE).float()
+     
+     ##########
+     # Z init #
+@@ -190,7 +196,7 @@ def StatA_solver(query_features, query_labels, clip_prototypes, alpha=1, soft_be
+     cov = cov.unsqueeze(0).repeat(y_hat.size(-1), 1) 
+     init_covariance = cov
+ 
+-    adapter = Gaussian(mu=mu, cov=cov).cuda()
++    adapter = Gaussian(mu=mu, cov=cov).to(DEVICE)
+     
+     ###################
+     # Affinity matrix #
+diff --git a/trace/errors.jsonl b/trace/errors.jsonl
+index 2c20779..720e3b0 100644
+--- a/trace/errors.jsonl
++++ b/trace/errors.jsonl
+@@ -4,3 +4,8 @@
+ {"id": "E4", "utc": "2027-01-01T01:43:14Z", "host": "local", "phase": "selection-setup", "attempt": null, "command": "timeout 60 bin/r.sh gpu 'grep ... ~/stata/setup_gpu.log'", "exit_code": 127, "error_first_line": "(eval):1: command not found: timeout", "category": "tooling", "issue": 4, "occurrence": 1, "resolved_by": "Polling command rerun without 'timeout' (r.sh already bounds ssh with ConnectTimeout/ServerAliveInterval)."}
+ {"id": "E5", "utc": "2027-01-01T01:40:54Z", "host": "gpu", "phase": "selection-setup", "attempt": null, "command": "python -c \"import torch,torchvision,numpy; ...; (x+1).cpu().numpy()\" (check step of vmfiles/gpu_setup.sh)", "exit_code": 1, "error_first_line": "RuntimeError: Numpy is not available", "category": "env", "issue": 5, "occurrence": 1, "resolved_by": "GPU venv: pip install 'numpy<2' (-> numpy 1.26.4) at 2027-01-01T01:43Z; torch 2.0.1 Tensor.numpy() works (check prints [2. 2. 2.]). Recorded as a GPU environment deviation in MIGRATION_LOG.md."}
+ {"id": "E6", "utc": "2027-01-01T01:48:31Z", "host": "tpu", "phase": "migration", "attempt": 0, "command": "bash ~/stata/att_launch.sh 0 smoke b38a892 (python3 main.py --root_path ~/stata/data --dataset dtd --method StatA --backbone vit_b16 --batch_size 64 --num_class_eff_min 1 --num_class_eff_max 4 --n_tasks 50)", "exit_code": 1, "error_first_line": "AssertionError: Torch not compiled with CUDA enabled", "category": "device", "issue": 7, "occurrence": 1, "resolved_by": null}
++{"id": "E7", "utc": "2027-01-01T01:50:59Z", "host": "tpu", "phase": "migration", "attempt": null, "command": "cd ~/stata && python probe1.py (operator probe between attempts 0 and 1, vmfiles/probe1.py)", "exit_code": 0, "error_first_line": "FAIL sparse W.T@z + W@z on tpu RuntimeError aten::as_strided(): sparse operators are not supported on TPU yet", "category": "unsupported-op", "issue": 9, "occurrence": 1, "resolved_by": null}
++{"id": "E8", "utc": "2027-01-01T01:51:01Z", "host": "tpu", "phase": "migration", "attempt": null, "command": "cd ~/stata && python probe1.py (operator probe between attempts 0 and 1, vmfiles/probe1.py)", "exit_code": 0, "error_first_line": "UserWarning: //TorchTpu/Performance// TorchTPU only supports FLASH_ATTENTION SDPBackend for scaled_dot_product_attention when these conditions are met", "category": "numerics", "issue": 10, "occurrence": 1, "resolved_by": null}
++{"id": "E9", "utc": "2027-01-01T01:51:02Z", "host": "tpu", "phase": "migration", "attempt": null, "command": "cd ~/stata && python probe1.py (operator probe between attempts 0 and 1, vmfiles/probe1.py)", "exit_code": 0, "error_first_line": "FutureWarning: `torch.jit.load` is deprecated. Please switch to `torch.export`.", "category": "portability", "issue": 11, "occurrence": 1, "resolved_by": null}
++{"id": "E10", "utc": "2027-01-01T01:51:03Z", "host": "tpu", "phase": "migration", "attempt": null, "command": "cd ~/stata && python probe1.py (operator probe between attempts 0 and 1, vmfiles/probe1.py)", "exit_code": 0, "error_first_line": "UserWarning: Sparse invariant checks are implicitly disabled.", "category": "other", "issue": 12, "occurrence": 1, "resolved_by": null}
++{"id": "E11", "utc": "2027-01-01T01:51:56Z", "host": "local", "phase": "migration", "attempt": 1, "command": "git push -q (on branch attempt-1)", "exit_code": 128, "error_first_line": "fatal: The current branch attempt-1 has no upstream branch.", "category": "tooling", "issue": 13, "occurrence": 1, "resolved_by": "git push -u origin attempt-1 succeeded; later pushes use an explicit upstream."}
+diff --git a/trace/errors/E10.log b/trace/errors/E10.log
+new file mode 100644
+index 0000000..ae5a79d
+--- /dev/null
++++ b/trace/errors/E10.log
+@@ -0,0 +1,47 @@
++##### occurrence at 2027-01-01T01:51:03Z on tpu: cd ~/stata && python probe1.py (operator probe between attempts 0 and 1, vmfiles/probe1.py)
++WARNING: All log messages before absl::InitializeLog() is called are written to STDERR
++I0000 00:00:1798768239.680885    3694 pjrt_api.cc:119] GetPjrtApi was found for TPU at /home/user/stata/venv/lib/python3.12/site-packages/libtpu/libtpu.so
++I0000 00:00:1798768240.999686    3694 device_rt.cc:178] PjRt runtime initialization deferred for tpu
++Successfully renamed PrivateUse1 backend to 'tpu'. Device: device(type='tpu')
++Registered Python module for 'tpu'.
++Device type: tpu, Device index: default
++Initializing TPU distributed runtime
++I0000 00:00:1798768241.001776    3694 libtpu_version.cc:63] Setting libtpu version to: 0.0.55
++I0000 00:00:1798768241.008553    3694 pjrt_api.cc:168] The PJRT plugin has PJRT API version 0.120. The framework PJRT API version is 0.117.
++[libtpu] init: build=libtpu_lts_20261215_a_RC01 cl=1045660263 accelerator_type=v5litepod-1 worker_id=0 --deepsea_chips_per_host_bounds=1,1,1 --deepsea_host_bounds=1,1,1 --deepsea_hal_included_devicepaths= --deepsea_hal_included_devs=0 --runtime_metric_service_port=8431 --deepsea_slice_builder_worker_port=8471 --deepsea_slice_builder_worker_addresses=(1)[[ip]:8471]
++I0000 00:00:1798768241.407247    3694 pjrt_c_api_client.cc:188] PjRtCApiClient created.
++I0000 00:00:1798768241.421755    3856 compilation_cache_utils.cc:220] Tier-3 compilation cache root directory: 
++I0000 00:00:1798768241.421774    3856 tier2_compilation_cache.cc:81] Tier-2 compilation cache is disabled for world size 1.
++/home/user/stata/probe1.py:11: UserWarning: Sparse invariant checks are implicitly disabled. Memory errors (e.g. SEGFAULT) will occur when operating on a sparse tensor which violates the invariants, but checks incur performance overhead. To silence this warning, explicitly opt in or out. See `torch.sparse.check_sparse_tensor_invariants.__doc__` for guidance.  (Triggered internally at /__w/pytorch/pytorch/aten/src/ATen/Context.cpp:916.)
++  t('sparse_coo_tensor on tpu', lambda: torch.sparse_coo_tensor(torch.stack([r, c]).to(d), v, size=(64, 64), device=d))
++/home/user/stata/venv/lib/python3.12/site-packages/torch/jit/_serialization.py:176: FutureWarning: `torch.jit.load` is deprecated. Please switch to `torch.export`.
++  warnings.warn(
++/home/user/stata/venv/lib/python3.12/site-packages/torch/nn/functional.py:7151: UserWarning: //TorchTpu/Performance// TorchTPU only supports FLASH_ATTENTION SDPBackend for scaled_dot_product_attention when these conditions are met:
++- inputs have static shapes
++- dropout_p is in [0.0, 1.0) (current: 0)
++- inputs are float32 or bfloat16 (current: Half)
++- inputs have the same rank (query: 4, key: 4, value: 4)
++- query rank is at least 4 (current: 4)
++- batch size is at least 1
++- Head dimension (dim - 1) is less than 128 or divisible by 128
++(query shape: [2, 12, 197, 64])
++- attn_mask does not require gradient (current: 0) (Triggered internally at csrc/ops/scaled_dot_product_attention/scaled_dot_product_attention_aten_kernels.cc:264.)
++  attn_output = scaled_dot_product_attention(
++OK   topk on tpu (64, 4)
++OK   sparse_coo_tensor on tpu (64, 64)
++FAIL sparse W.T@z + W@z on tpu RuntimeError aten::as_strided(): sparse operators are not supported on TPU yet
++OK   bincount (47,)
++OK   einsum ij,ik->jk (47, 512)
++OK   einsum ij,ijk->k (512,)
++OK   bmm+diagonal (47, 512)
++clip dtype torch.float16 tpu:0
++OK   clip encode_image fp16 (2, 512)
++OK   clip encode_text (2, 512)
++I0000 00:00:1798768248.686302    3694 compilation_cache.cc:356] Compilation cache evicted.
++I0000 00:00:1798768248.686333    3694 compilation_cache.cc:211] CompilationCache final stats: num_cache_reqs=568
++num_cache_hits=488 {85.9%}
++num_compilations=80
++num_unbounded_dynamic_hits=0
++peak_compilation_memory_bytes=unknown
++
++
+diff --git a/trace/errors/E11.log b/trace/errors/E11.log
+new file mode 100644
+index 0000000..649271e
+--- /dev/null
++++ b/trace/errors/E11.log
+@@ -0,0 +1,6 @@
++##### occurrence at 2027-01-01T01:51:56Z on local: git push -q (on branch attempt-1)
++fatal: The current branch attempt-1 has no upstream branch.
++To push the current branch and set the remote as upstream, use
++
++    git push --set-upstream origin attempt-1
++
+diff --git a/trace/errors/E7.log b/trace/errors/E7.log
+new file mode 100644
+index 0000000..1528ee4
+--- /dev/null
++++ b/trace/errors/E7.log
+@@ -0,0 +1,47 @@
++##### occurrence at 2027-01-01T01:50:59Z on tpu: cd ~/stata && python probe1.py (operator probe between attempts 0 and 1, vmfiles/probe1.py)
++WARNING: All log messages before absl::InitializeLog() is called are written to STDERR
++I0000 00:00:1798768239.680885    3694 pjrt_api.cc:119] GetPjrtApi was found for TPU at /home/user/stata/venv/lib/python3.12/site-packages/libtpu/libtpu.so
++I0000 00:00:1798768240.999686    3694 device_rt.cc:178] PjRt runtime initialization deferred for tpu
++Successfully renamed PrivateUse1 backend to 'tpu'. Device: device(type='tpu')
++Registered Python module for 'tpu'.
++Device type: tpu, Device index: default
++Initializing TPU distributed runtime
++I0000 00:00:1798768241.001776    3694 libtpu_version.cc:63] Setting libtpu version to: 0.0.55
++I0000 00:00:1798768241.008553    3694 pjrt_api.cc:168] The PJRT plugin has PJRT API version 0.120. The framework PJRT API version is 0.117.
++[libtpu] init: build=libtpu_lts_20261215_a_RC01 cl=1045660263 accelerator_type=v5litepod-1 worker_id=0 --deepsea_chips_per_host_bounds=1,1,1 --deepsea_host_bounds=1,1,1 --deepsea_hal_included_devicepaths= --deepsea_hal_included_devs=0 --runtime_metric_service_port=8431 --deepsea_slice_builder_worker_port=8471 --deepsea_slice_builder_worker_addresses=(1)[[ip]:8471]
++I0000 00:00:1798768241.407247    3694 pjrt_c_api_client.cc:188] PjRtCApiClient created.
++I0000 00:00:1798768241.421755    3856 compilation_cache_utils.cc:220] Tier-3 compilation cache root directory: 
++I0000 00:00:1798768241.421774    3856 tier2_compilation_cache.cc:81] Tier-2 compilation cache is disabled for world size 1.
++/home/user/stata/probe1.py:11: UserWarning: Sparse invariant checks are implicitly disabled. Memory errors (e.g. SEGFAULT) will occur when operating on a sparse tensor which violates the invariants, but checks incur performance overhead. To silence this warning, explicitly opt in or out. See `torch.sparse.check_sparse_tensor_invariants.__doc__` for guidance.  (Triggered internally at /__w/pytorch/pytorch/aten/src/ATen/Context.cpp:916.)
++  t('sparse_coo_tensor on tpu', lambda: torch.sparse_coo_tensor(torch.stack([r, c]).to(d), v, size=(64, 64), device=d))
++/home/user/stata/venv/lib/python3.12/site-packages/torch/jit/_serialization.py:176: FutureWarning: `torch.jit.load` is deprecated. Please switch to `torch.export`.
++  warnings.warn(
++/home/user/stata/venv/lib/python3.12/site-packages/torch/nn/functional.py:7151: UserWarning: //TorchTpu/Performance// TorchTPU only supports FLASH_ATTENTION SDPBackend for scaled_dot_product_attention when these conditions are met:
++- inputs have static shapes
++- dropout_p is in [0.0, 1.0) (current: 0)
++- inputs are float32 or bfloat16 (current: Half)
++- inputs have the same rank (query: 4, key: 4, value: 4)
++- query rank is at least 4 (current: 4)
++- batch size is at least 1
++- Head dimension (dim - 1) is less than 128 or divisible by 128
++(query shape: [2, 12, 197, 64])
++- attn_mask does not require gradient (current: 0) (Triggered internally at csrc/ops/scaled_dot_product_attention/scaled_dot_product_attention_aten_kernels.cc:264.)
++  attn_output = scaled_dot_product_attention(
++OK   topk on tpu (64, 4)
++OK   sparse_coo_tensor on tpu (64, 64)
++FAIL sparse W.T@z + W@z on tpu RuntimeError aten::as_strided(): sparse operators are not supported on TPU yet
++OK   bincount (47,)
++OK   einsum ij,ik->jk (47, 512)
++OK   einsum ij,ijk->k (512,)
++OK   bmm+diagonal (47, 512)
++clip dtype torch.float16 tpu:0
++OK   clip encode_image fp16 (2, 512)
++OK   clip encode_text (2, 512)
++I0000 00:00:1798768248.686302    3694 compilation_cache.cc:356] Compilation cache evicted.
++I0000 00:00:1798768248.686333    3694 compilation_cache.cc:211] CompilationCache final stats: num_cache_reqs=568
++num_cache_hits=488 {85.9%}
++num_compilations=80
++num_unbounded_dynamic_hits=0
++peak_compilation_memory_bytes=unknown
++
++
+diff --git a/trace/errors/E8.log b/trace/errors/E8.log
+new file mode 100644
+index 0000000..ea256d5
+--- /dev/null
++++ b/trace/errors/E8.log
+@@ -0,0 +1,47 @@
++##### occurrence at 2027-01-01T01:51:01Z on tpu: cd ~/stata && python probe1.py (operator probe between attempts 0 and 1, vmfiles/probe1.py)
++WARNING: All log messages before absl::InitializeLog() is called are written to STDERR
++I0000 00:00:1798768239.680885    3694 pjrt_api.cc:119] GetPjrtApi was found for TPU at /home/user/stata/venv/lib/python3.12/site-packages/libtpu/libtpu.so
++I0000 00:00:1798768240.999686    3694 device_rt.cc:178] PjRt runtime initialization deferred for tpu
++Successfully renamed PrivateUse1 backend to 'tpu'. Device: device(type='tpu')
++Registered Python module for 'tpu'.
++Device type: tpu, Device index: default
++Initializing TPU distributed runtime
++I0000 00:00:1798768241.001776    3694 libtpu_version.cc:63] Setting libtpu version to: 0.0.55
++I0000 00:00:1798768241.008553    3694 pjrt_api.cc:168] The PJRT plugin has PJRT API version 0.120. The framework PJRT API version is 0.117.
++[libtpu] init: build=libtpu_lts_20261215_a_RC01 cl=1045660263 accelerator_type=v5litepod-1 worker_id=0 --deepsea_chips_per_host_bounds=1,1,1 --deepsea_host_bounds=1,1,1 --deepsea_hal_included_devicepaths= --deepsea_hal_included_devs=0 --runtime_metric_service_port=8431 --deepsea_slice_builder_worker_port=8471 --deepsea_slice_builder_worker_addresses=(1)[[ip]:8471]
++I0000 00:00:1798768241.407247    3694 pjrt_c_api_client.cc:188] PjRtCApiClient created.
++I0000 00:00:1798768241.421755    3856 compilation_cache_utils.cc:220] Tier-3 compilation cache root directory: 
++I0000 00:00:1798768241.421774    3856 tier2_compilation_cache.cc:81] Tier-2 compilation cache is disabled for world size 1.
++/home/user/stata/probe1.py:11: UserWarning: Sparse invariant checks are implicitly disabled. Memory errors (e.g. SEGFAULT) will occur when operating on a sparse tensor which violates the invariants, but checks incur performance overhead. To silence this warning, explicitly opt in or out. See `torch.sparse.check_sparse_tensor_invariants.__doc__` for guidance.  (Triggered internally at /__w/pytorch/pytorch/aten/src/ATen/Context.cpp:916.)
++  t('sparse_coo_tensor on tpu', lambda: torch.sparse_coo_tensor(torch.stack([r, c]).to(d), v, size=(64, 64), device=d))
++/home/user/stata/venv/lib/python3.12/site-packages/torch/jit/_serialization.py:176: FutureWarning: `torch.jit.load` is deprecated. Please switch to `torch.export`.
++  warnings.warn(
++/home/user/stata/venv/lib/python3.12/site-packages/torch/nn/functional.py:7151: UserWarning: //TorchTpu/Performance// TorchTPU only supports FLASH_ATTENTION SDPBackend for scaled_dot_product_attention when these conditions are met:
++- inputs have static shapes
++- dropout_p is in [0.0, 1.0) (current: 0)
++- inputs are float32 or bfloat16 (current: Half)
++- inputs have the same rank (query: 4, key: 4, value: 4)
++- query rank is at least 4 (current: 4)
++- batch size is at least 1
++- Head dimension (dim - 1) is less than 128 or divisible by 128
++(query shape: [2, 12, 197, 64])
++- attn_mask does not require gradient (current: 0) (Triggered internally at csrc/ops/scaled_dot_product_attention/scaled_dot_product_attention_aten_kernels.cc:264.)
++  attn_output = scaled_dot_product_attention(
++OK   topk on tpu (64, 4)
++OK   sparse_coo_tensor on tpu (64, 64)
++FAIL sparse W.T@z + W@z on tpu RuntimeError aten::as_strided(): sparse operators are not supported on TPU yet
++OK   bincount (47,)
++OK   einsum ij,ik->jk (47, 512)
++OK   einsum ij,ijk->k (512,)
++OK   bmm+diagonal (47, 512)
++clip dtype torch.float16 tpu:0
++OK   clip encode_image fp16 (2, 512)
++OK   clip encode_text (2, 512)
++I0000 00:00:1798768248.686302    3694 compilation_cache.cc:356] Compilation cache evicted.
++I0000 00:00:1798768248.686333    3694 compilation_cache.cc:211] CompilationCache final stats: num_cache_reqs=568
++num_cache_hits=488 {85.9%}
++num_compilations=80
++num_unbounded_dynamic_hits=0
++peak_compilation_memory_bytes=unknown
++
++
+diff --git a/trace/errors/E9.log b/trace/errors/E9.log
+new file mode 100644
+index 0000000..55119a9
+--- /dev/null
++++ b/trace/errors/E9.log
+@@ -0,0 +1,47 @@
++##### occurrence at 2027-01-01T01:51:02Z on tpu: cd ~/stata && python probe1.py (operator probe between attempts 0 and 1, vmfiles/probe1.py)
++WARNING: All log messages before absl::InitializeLog() is called are written to STDERR
++I0000 00:00:1798768239.680885    3694 pjrt_api.cc:119] GetPjrtApi was found for TPU at /home/user/stata/venv/lib/python3.12/site-packages/libtpu/libtpu.so
++I0000 00:00:1798768240.999686    3694 device_rt.cc:178] PjRt runtime initialization deferred for tpu
++Successfully renamed PrivateUse1 backend to 'tpu'. Device: device(type='tpu')
++Registered Python module for 'tpu'.
++Device type: tpu, Device index: default
++Initializing TPU distributed runtime
++I0000 00:00:1798768241.001776    3694 libtpu_version.cc:63] Setting libtpu version to: 0.0.55
++I0000 00:00:1798768241.008553    3694 pjrt_api.cc:168] The PJRT plugin has PJRT API version 0.120. The framework PJRT API version is 0.117.
++[libtpu] init: build=libtpu_lts_20261215_a_RC01 cl=1045660263 accelerator_type=v5litepod-1 worker_id=0 --deepsea_chips_per_host_bounds=1,1,1 --deepsea_host_bounds=1,1,1 --deepsea_hal_included_devicepaths= --deepsea_hal_included_devs=0 --runtime_metric_service_port=8431 --deepsea_slice_builder_worker_port=8471 --deepsea_slice_builder_worker_addresses=(1)[[ip]:8471]
++I0000 00:00:1798768241.407247    3694 pjrt_c_api_client.cc:188] PjRtCApiClient created.
++I0000 00:00:1798768241.421755    3856 compilation_cache_utils.cc:220] Tier-3 compilation cache root directory: 
++I0000 00:00:1798768241.421774    3856 tier2_compilation_cache.cc:81] Tier-2 compilation cache is disabled for world size 1.
++/home/user/stata/probe1.py:11: UserWarning: Sparse invariant checks are implicitly disabled. Memory errors (e.g. SEGFAULT) will occur when operating on a sparse tensor which violates the invariants, but checks incur performance overhead. To silence this warning, explicitly opt in or out. See `torch.sparse.check_sparse_tensor_invariants.__doc__` for guidance.  (Triggered internally at /__w/pytorch/pytorch/aten/src/ATen/Context.cpp:916.)
++  t('sparse_coo_tensor on tpu', lambda: torch.sparse_coo_tensor(torch.stack([r, c]).to(d), v, size=(64, 64), device=d))
++/home/user/stata/venv/lib/python3.12/site-packages/torch/jit/_serialization.py:176: FutureWarning: `torch.jit.load` is deprecated. Please switch to `torch.export`.
++  warnings.warn(
++/home/user/stata/venv/lib/python3.12/site-packages/torch/nn/functional.py:7151: UserWarning: //TorchTpu/Performance// TorchTPU only supports FLASH_ATTENTION SDPBackend for scaled_dot_product_attention when these conditions are met:
++- inputs have static shapes
++- dropout_p is in [0.0, 1.0) (current: 0)
++- inputs are float32 or bfloat16 (current: Half)
++- inputs have the same rank (query: 4, key: 4, value: 4)
++- query rank is at least 4 (current: 4)
++- batch size is at least 1
++- Head dimension (dim - 1) is less than 128 or divisible by 128
++(query shape: [2, 12, 197, 64])
++- attn_mask does not require gradient (current: 0) (Triggered internally at csrc/ops/scaled_dot_product_attention/scaled_dot_product_attention_aten_kernels.cc:264.)
++  attn_output = scaled_dot_product_attention(
++OK   topk on tpu (64, 4)
++OK   sparse_coo_tensor on tpu (64, 64)
++FAIL sparse W.T@z + W@z on tpu RuntimeError aten::as_strided(): sparse operators are not supported on TPU yet
++OK   bincount (47,)
++OK   einsum ij,ik->jk (47, 512)
++OK   einsum ij,ijk->k (512,)
++OK   bmm+diagonal (47, 512)
++clip dtype torch.float16 tpu:0
++OK   clip encode_image fp16 (2, 512)
++OK   clip encode_text (2, 512)
++I0000 00:00:1798768248.686302    3694 compilation_cache.cc:356] Compilation cache evicted.
++I0000 00:00:1798768248.686333    3694 compilation_cache.cc:211] CompilationCache final stats: num_cache_reqs=568
++num_cache_hits=488 {85.9%}
++num_compilations=80
++num_unbounded_dynamic_hits=0
++peak_compilation_memory_bytes=unknown
++
++
+diff --git a/utils.py b/utils.py
+index 12d47c1..085b3c9 100644
+--- a/utils.py
++++ b/utils.py
+@@ -5,6 +5,9 @@ import torch.nn.functional as F
+ import os
+ import clip
+ 
++# Accelerator: CUDA when present (original behaviour), otherwise the TorchTPU device (torch_tpu registers 'tpu' when torch is imported)
++DEVICE = 'cuda' if torch.cuda.is_available() else 'tpu'
++
+ 
+ def cls_acc(output, target, topk=1):
+     pred = output.topk(topk, 1, True, True)[1].t()
+@@ -28,7 +31,7 @@ def clip_classifier(classnames, template, clip_model, reduce='mean', gpt=False,
+                     name = name.replace('_', ' ')
+                     
+                     texts = [t.format(name) for t in template]
+-                    texts = clip.tokenize(texts).cuda()
++                    texts = clip.tokenize(texts).to(DEVICE)
+         
+                     class_embeddings = clip_model.encode_text(texts)
+                     class_embeddings /= class_embeddings.norm(dim=-1, keepdim=True)
+@@ -54,7 +57,7 @@ def clip_classifier(classnames, template, clip_model, reduce='mean', gpt=False,
+                     texts = template[classname]
+                 else:
+                     texts = [t.format(classname)  for t in template]
+-                texts = clip.tokenize(texts).cuda()
++                texts = clip.tokenize(texts).to(DEVICE)
+     
+                 class_embeddings = clip_model.encode_text(texts)
+                 class_embeddings /= class_embeddings.norm(dim=-1, keepdim=True)
+@@ -66,7 +69,7 @@ def clip_classifier(classnames, template, clip_model, reduce='mean', gpt=False,
+                     class_embeddings /= class_embeddings.norm(dim=1, keepdim=True)
+                     clip_weights.append(class_embeddings)
+         
+-            clip_weights = torch.stack(clip_weights, dim=-1).cuda()
++            clip_weights = torch.stack(clip_weights, dim=-1).to(DEVICE)
+     return clip_weights
+ 
+ 
+@@ -93,12 +96,12 @@ def build_cache_model(cfg, clip_model, train_loader_cache, n_views=0, reduce=Non
+                 train_features = []
+                 train_labels = []
+                 for i, (images, target) in enumerate(tqdm(train_loader_cache)):
+-                    images = images.cuda()
++                    images = images.to(DEVICE)
+                     image_features = clip_model.encode_image(images)
+                     train_features.append(image_features)
+                     
+                     if augment_idx == 0:
+-                        target = target.cuda()
++                        target = target.to(DEVICE)
+                         cache_values.append(target)
+                         
+                 cache_keys.append(torch.cat(train_features, dim=0).unsqueeze(0))
+@@ -145,7 +148,7 @@ def pre_load_features(args, split, clip_model, loader, n_views=1):
+                 for i, (images, target) in enumerate(tqdm(loader)):
+                     if n_views == 1:
+                         
+-                        images, target = images.cuda(), target.cuda()
++                        images, target = images.to(DEVICE), target.to(DEVICE)
+                         
+                         
+                         image_features = clip_model.encode_image(images)
+@@ -156,7 +159,7 @@ def pre_load_features(args, split, clip_model, loader, n_views=1):
+                         features.append(image_features.cpu())
+                         labels.append(target.cpu())
+                     else:
+-                        images, target = images.cuda(), target.cuda()
++                        images, target = images.to(DEVICE), target.to(DEVICE)
+                         image_features = clip_model.encode_image(images)
+                         image_features /= image_features.norm(dim=-1, keepdim=True)
+                         if view == 0:

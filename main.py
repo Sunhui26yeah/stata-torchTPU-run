@@ -94,7 +94,7 @@ def main():
                  'vit_b16': 'ViT-B/16',
                  'vit_b32': 'ViT-B/32',
                  'vit_l14': 'ViT-L/14'}
-    clip_model, preprocess = clip.load(backbones[args.backbone])
+    clip_model, preprocess = clip.load(backbones[args.backbone], device=DEVICE)  # on the accelerator, so CLIP keeps its fp16 weights (the CPU branch of clip.load casts to fp32)
     clip_model.eval()
 
     # Prepare dataset

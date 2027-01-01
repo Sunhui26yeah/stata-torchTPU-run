@@ -1,0 +1,6 @@
+##### occurrence at 2027-01-01T01:51:56Z on local: git push -q (on branch attempt-1)
+fatal: The current branch attempt-1 has no upstream branch.
+To push the current branch and set the remote as upstream, use
+
+    git push --set-upstream origin attempt-1
+

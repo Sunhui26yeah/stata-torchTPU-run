@@ -5,6 +5,9 @@ import torch.nn.functional as F
 import os
 import clip
 
+# Accelerator: CUDA when present (original behaviour), otherwise the TorchTPU device (torch_tpu registers 'tpu' when torch is imported)
+DEVICE = 'cuda' if torch.cuda.is_available() else 'tpu'
+
 
 def cls_acc(output, target, topk=1):
     pred = output.topk(topk, 1, True, True)[1].t()
@@ -28,7 +31,7 @@ def clip_classifier(classnames, template, clip_model, reduce='mean', gpt=False, 
                     name = name.replace('_', ' ')
                     
                     texts = [t.format(name) for t in template]
-                    texts = clip.tokenize(texts).cuda()
+                    texts = clip.tokenize(texts).to(DEVICE)
         
                     class_embeddings = clip_model.encode_text(texts)
                     class_embeddings /= class_embeddings.norm(dim=-1, keepdim=True)
@@ -54,7 +57,7 @@ def clip_classifier(classnames, template, clip_model, reduce='mean', gpt=False, 
                     texts = template[classname]
                 else:
                     texts = [t.format(classname)  for t in template]
-                texts = clip.tokenize(texts).cuda()
+                texts = clip.tokenize(texts).to(DEVICE)
     
                 class_embeddings = clip_model.encode_text(texts)
                 class_embeddings /= class_embeddings.norm(dim=-1, keepdim=True)
@@ -66,7 +69,7 @@ def clip_classifier(classnames, template, clip_model, reduce='mean', gpt=False, 
                     class_embeddings /= class_embeddings.norm(dim=1, keepdim=True)
                     clip_weights.append(class_embeddings)
         
-            clip_weights = torch.stack(clip_weights, dim=-1).cuda()
+            clip_weights = torch.stack(clip_weights, dim=-1).to(DEVICE)
     return clip_weights
 
 
@@ -93,12 +96,12 @@ def build_cache_model(cfg, clip_model, train_loader_cache, n_views=0, reduce=Non
                 train_features = []
                 train_labels = []
                 for i, (images, target) in enumerate(tqdm(train_loader_cache)):
-                    images = images.cuda()
+                    images = images.to(DEVICE)
                     image_features = clip_model.encode_image(images)
                     train_features.append(image_features)
                     
                     if augment_idx == 0:
-                        target = target.cuda()
+                        target = target.to(DEVICE)
                         cache_values.append(target)
                         
                 cache_keys.append(torch.cat(train_features, dim=0).unsqueeze(0))
@@ -145,7 +148,7 @@ def pre_load_features(args, split, clip_model, loader, n_views=1):
                 for i, (images, target) in enumerate(tqdm(loader)):
                     if n_views == 1:
                         
-                        images, target = images.cuda(), target.cuda()
+                        images, target = images.to(DEVICE), target.to(DEVICE)
                         
                         
                         image_features = clip_model.encode_image(images)
@@ -156,7 +159,7 @@ def pre_load_features(args, split, clip_model, loader, n_views=1):
                         features.append(image_features.cpu())
                         labels.append(target.cpu())
                     else:
-                        images, target = images.cuda(), target.cuda()
+                        images, target = images.to(DEVICE), target.to(DEVICE)
                         image_features = clip_model.encode_image(images)
                         image_features /= image_features.norm(dim=-1, keepdim=True)
                         if view == 0:
