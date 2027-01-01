@@ -1,0 +1,12 @@
+{
+ "run": "gpu_full",
+ "host": "issta-g2 (NVIDIA L4)",
+ "code": "StatA @ 2635f93 (original, unmodified)",
+ "start_utc": "2027-01-01T01:44:48Z",
+ "end_utc": "2027-01-01T01:46:03Z",
+ "exit_code": 0,
+ "wall_time_s": 75,
+ "zero_shot_accuracy": 43.7016,
+ "final_accuracy": 46.1826,
+ "n_tasks": 1000
+}
