@@ -1,0 +1,35 @@
+##### occurrence at 2027-01-01T01:58:54Z on tpu: cd ~/stata && python probe2.py; python probe3.py; python probe4.py (feature/matmul precision probes after attempt 2)
+=== probe2.py (cached features of attempt 2 vs GPU smoke; matmul precision)
+CPU fp32 vs GPU fp16   rel_l2 0.00209  min_cos 0.999919
+TPU fp16 vs GPU fp16   rel_l2 0.02320  min_cos 0.979363
+TPU fp16 vs CPU fp32   rel_l2 0.02254  min_cos 0.981370
+matmul torch.float16  rel err  CPU 3.61e-04  TPU 2.42e-03
+matmul torch.float32  rel err  CPU 2.55e-07  TPU 2.36e-03
+matmul torch.bfloat16 rel err  CPU 2.89e-03  TPU 2.89e-03
+TPU fp16 (recomputed) vs GPU rel_l2 0.02329 min_cos 0.979171
+TPU fp32 (diagnostic) vs GPU rel_l2 0.02132 min_cos 0.983468
+TPU fp32 (diagnostic) vs CPU fp32 rel_l2 0.02054 min_cos 0.985307
+=== probe3.py (float32 matmul precision settings)
+/home/user/stata/probe3.py:5: UserWarning: //TorchTpu/Performance// TPU is using HIGH precision as requested, but performance may be significantly lower. Consider using torch.set_float32_matmul_precision('medium') for better performance. (Triggered internally at csrc/ops/precision_context.cc:84.)
+  t = (x.to(dt).to('tpu') @ w.to(dt).to('tpu')).cpu().double(); return ((t - ref).norm() / ref.norm()).item()
+/home/user/stata/probe3.py:11: UserWarning: //TorchTpu/Performance// TorchTPU only supports FLASH_ATTENTION SDPBackend for scaled_dot_product_attention when these conditions are met:
+- inputs have static shapes
+- dropout_p is in [0.0, 1.0) (current: 0)
+- inputs are float32 or bfloat16 (current: Half)
+- inputs have the same rank (query: 4, key: 4, value: 4)
+- query rank is at least 4 (current: 4)
+- batch size is at least 1
+- Head dimension (dim - 1) is less than 128 or divisible by 128
+(query shape: [2, 12, 197, 64])
+- attn_mask does not require gradient (current: 0) (Triggered internally at csrc/ops/scaled_dot_product_attention/scaled_dot_product_attention_aten_kernels.cc:264.)
+  def sd(dev): return torch.nn.functional.scaled_dot_product_attention(a.to(dev), a.to(dev), a.to(dev)).cpu().double()
+[]
+default  : medium fp16 2.40e-03 fp32 2.34e-03
+high     : fp16 3.59e-04 fp32 1.29e-05
+highest  : fp16 3.59e-04 fp32 1.13e-07
+sdpa fp16 highest rel err TPU 2.29e-03 CPU 2.13e-04
+conv fp16 highest rel err TPU 3.64e-04
+
+=== probe4.py (TPU fp16 CLIP with precision 'highest' vs GPU)
+TPU fp16 highest vs GPU fp16 rel_l2 0.00260 min_cos 0.999992
+

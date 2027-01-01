@@ -1,0 +1,44 @@
+{
+ "attempt": 2,
+ "type": "smoke",
+ "sha": "b900159024e972eb0aa31f9551892bdcf44327d7",
+ "branch": "attempt-2",
+ "pr": 17,
+ "start_utc": "2027-01-01T01:55:31Z",
+ "end_utc": "2027-01-01T01:55:57Z",
+ "exit_code": 0,
+ "wall_time_s": 26,
+ "consistency": {
+  "S1 FINAL Accuracy (50 tasks)": {
+   "tpu": 45.0,
+   "gpu": 44.8229,
+   "difference": 0.17710000000000292,
+   "threshold": 2.0,
+   "unit": "points",
+   "pass": true
+  },
+  "S2 ZERO-shot Accuracy (50 tasks)": {
+   "tpu": 41.3715,
+   "gpu": 40.75,
+   "difference": 0.6214999999999975,
+   "threshold": 1.0,
+   "unit": "points",
+   "pass": true
+  },
+  "S3 outputs (both accuracies finite, exit 0)": {
+   "tpu": "exit=0",
+   "gpu": "exit=0",
+   "difference": null,
+   "threshold": "present",
+   "unit": "-",
+   "pass": true
+  }
+ },
+ "consistent": true,
+ "error_first_line": null,
+ "fixes_issue": [
+  15,
+  16
+ ],
+ "opened_issue": null
+}
