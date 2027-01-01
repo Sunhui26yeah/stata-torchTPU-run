@@ -12,7 +12,7 @@ DEVICE = 'cuda' if torch.cuda.is_available() else 'tpu'
 def cls_acc(output, target, topk=1):
     pred = output.topk(topk, 1, True, True)[1].t()
     correct = pred.eq(target.view(1, -1).expand_as(pred))
-    acc = float(correct[: topk].reshape(-1).float().sum(0, keepdim=True).cpu().numpy())
+    acc = correct[: topk].reshape(-1).float().sum(0, keepdim=True).cpu().item()  # .item(): NumPy >= 2 (required by torch_tpu) rejects float() of a 1-D array
     acc = 100 * acc / target.shape[0]
     return acc
 
