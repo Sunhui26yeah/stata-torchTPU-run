@@ -1,0 +1,3 @@
+##### occurrence at 2027-01-01T01:43:14Z on local: timeout 60 bin/r.sh gpu 'grep ... ~/stata/setup_gpu.log'
+(eval):1: command not found: timeout
+

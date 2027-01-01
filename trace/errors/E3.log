@@ -1,0 +1,92 @@
+##### occurrence at 2027-01-01T01:32:40Z on gpu: pip install --no-cache-dir -r StatA/requirements.txt (GPU venv setup, vmfiles/gpu_setup.sh)
++ mkdir -p /home/user/stata/data
++ cd /home/user/stata
++ step clone
+++ date -u +%FT%TZ
++ echo '=== STEP clone 2027-01-01T01:30:47Z'
+=== STEP clone 2027-01-01T01:30:47Z
++ '[' -d StatA ']'
++ git clone -q https://github.com/MaxZanella/StatA.git
++ cd StatA
++ git checkout -q 2635f9355f9389756064becb5d9ed54c2756809c
++ git rev-parse HEAD
+2635f9355f9389756064becb5d9ed54c2756809c
++ step venv
+++ date -u +%FT%TZ
++ echo '=== STEP venv 2027-01-01T01:30:47Z'
+=== STEP venv 2027-01-01T01:30:47Z
++ rm -rf venv
++ python3 -m venv venv
++ . venv/bin/activate
+++ deactivate nondestructive
+++ '[' -n '' ']'
+++ '[' -n '' ']'
+++ '[' -n /usr/bin/bash -o -n '' ']'
+++ hash -r
+++ '[' -n '' ']'
+++ unset VIRTUAL_ENV
+++ unset VIRTUAL_ENV_PROMPT
+++ '[' '!' nondestructive = nondestructive ']'
+++ VIRTUAL_ENV=/home/user/stata/venv
+++ export VIRTUAL_ENV
+++ _OLD_VIRTUAL_PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin:/snap/bin
+++ PATH=/home/user/stata/venv/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin:/snap/bin
+++ export PATH
+++ '[' -n '' ']'
+++ '[' -z '' ']'
+++ _OLD_VIRTUAL_PS1=
+++ PS1='(venv) '
+++ export PS1
+++ VIRTUAL_ENV_PROMPT='(venv) '
+++ export VIRTUAL_ENV_PROMPT
+++ '[' -n /usr/bin/bash -o -n '' ']'
+++ hash -r
++ python --version
+Python 3.10.12
++ pip install --no-cache-dir -q -U pip setuptools wheel
++ step requirements
+++ date -u +%FT%TZ
++ echo '=== STEP requirements 2027-01-01T01:30:54Z'
+=== STEP requirements 2027-01-01T01:30:54Z
++ pip install --no-cache-dir -r StatA/requirements.txt
++ tail -3
+ERROR: Could not install packages due to an OSError: [Errno 28] No space left on device
+
+
++ step torch
+++ date -u +%FT%TZ
++ echo '=== STEP torch 2027-01-01T01:32:40Z'
+=== STEP torch 2027-01-01T01:32:40Z
++ pip install --no-cache-dir torch==2.0.1 torchaudio==2.0.2 torchvision==0.15.2
++ tail -3
+ERROR: Could not install packages due to an OSError: [Errno 28] No space left on device
+
+
++ step check
+++ date -u +%FT%TZ
++ echo '=== STEP check 2027-01-01T01:33:28Z'
+=== STEP check 2027-01-01T01:33:28Z
++ python -c 'import torch,torchvision,numpy; print(torch.__version__,torchvision.__version__,numpy.__version__,torch.cuda.is_available(),torch.cuda.get_device_name(0)); x=torch.ones(3).cuda(); print((x+1).cpu().numpy())'
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+ModuleNotFoundError: No module named 'torch'
++ echo CHECK_FAILED
+CHECK_FAILED
++ pip freeze
++ step dtd
+++ date -u +%FT%TZ
++ echo '=== STEP dtd 2027-01-01T01:33:29Z'
+=== STEP dtd 2027-01-01T01:33:29Z
++ cd /home/user/stata/data
++ '[' -d DTD/images ']'
++ curl -sSfL -o dtd.tgz https://www.robots.ox.ac.uk/~vgg/data/dtd/download/dtd-r1.0.1.tar.gz
++ tar xzf dtd.tgz
++ rm dtd.tgz
++ mv dtd DTD
++ '[' -f DTD/split_zhou_DescribableTextures.json ']'
++ gdown -q 1u3_QfB467jqHgNXC00UIzbLZRQCg2S7x -O DTD/split_zhou_DescribableTextures.json
+gpu_setup.sh: line 20: gdown: command not found
++ echo SETUP_FAILED split
+SETUP_FAILED split
++ exit 1
+

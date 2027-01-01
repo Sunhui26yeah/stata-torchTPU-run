@@ -1,0 +1,129 @@
+##### occurrence at 2027-01-01T01:40:54Z on gpu: python -c "import torch,torchvision,numpy; ...; (x+1).cpu().numpy()" (check step of vmfiles/gpu_setup.sh)
++ mkdir -p /home/user/stata/data
++ cd /home/user/stata
++ step clone
+++ date -u +%FT%TZ
++ echo '=== STEP clone 2027-01-01T01:37:51Z'
+=== STEP clone 2027-01-01T01:37:51Z
++ '[' -d StatA ']'
++ cd StatA
++ git checkout -q 2635f9355f9389756064becb5d9ed54c2756809c
++ git rev-parse HEAD
+2635f9355f9389756064becb5d9ed54c2756809c
++ step venv
+++ date -u +%FT%TZ
++ echo '=== STEP venv 2027-01-01T01:37:51Z'
+=== STEP venv 2027-01-01T01:37:51Z
++ rm -rf venv
++ python3 -m venv venv
++ . venv/bin/activate
+++ deactivate nondestructive
+++ '[' -n '' ']'
+++ '[' -n '' ']'
+++ '[' -n /usr/bin/bash -o -n '' ']'
+++ hash -r
+++ '[' -n '' ']'
+++ unset VIRTUAL_ENV
+++ unset VIRTUAL_ENV_PROMPT
+++ '[' '!' nondestructive = nondestructive ']'
+++ VIRTUAL_ENV=/home/user/stata/venv
+++ export VIRTUAL_ENV
+++ _OLD_VIRTUAL_PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin:/snap/bin
+++ PATH=/home/user/stata/venv/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin:/snap/bin
+++ export PATH
+++ '[' -n '' ']'
+++ '[' -z '' ']'
+++ _OLD_VIRTUAL_PS1=
+++ PS1='(venv) '
+++ export PS1
+++ VIRTUAL_ENV_PROMPT='(venv) '
+++ export VIRTUAL_ENV_PROMPT
+++ '[' -n /usr/bin/bash -o -n '' ']'
+++ hash -r
++ python --version
+Python 3.10.12
++ pip install --no-cache-dir -q -U pip setuptools wheel
++ step requirements
+++ date -u +%FT%TZ
++ echo '=== STEP requirements 2027-01-01T01:37:59Z'
+=== STEP requirements 2027-01-01T01:37:59Z
++ pip install --no-cache-dir -r StatA/requirements.txt
++ tail -3
+Installing collected packages: yapf, pytz, nvidia-nvjitlink, nvidia-cusparselt-cu13, mpmath, mccabe, cuda-toolkit, wcwidth, urllib3, tzdata, typing-extensions, triton, tqdm, threadpoolctl, tabulate, sympy, soupsieve, six, regex, PyYAML, PySocks, pyflakes, pycodestyle, pillow, nvidia-nvtx, nvidia-nvshmem-cu13, nvidia-nccl-cu13, nvidia-cusparse, nvidia-curand, nvidia-cufile, nvidia-cufft, nvidia-cuda-runtime, nvidia-cuda-nvrtc, nvidia-cuda-cupti, numpy, networkx, MarkupSafe, littleutils, isort, idna, future, fsspec, filelock, entrypoints, cuda-pathfinder, cloudpickle, charset_normalizer, certifi, yacs, scipy, requests, python-dateutil, nvidia-cublas, joblib, jinja2, ftfy, flake8, cuda-bindings, beautifulsoup4, scikit-learn, pandas, outdated, nvidia-cusolver, nvidia-cudnn-cu13, gdown, torch, torchvision, ogb, wilds
+
+Successfully installed MarkupSafe-3.0.4 PySocks-1.7.1 PyYAML-6.0.5 beautifulsoup4-4.15.0 certifi-2026.11.20 charset_normalizer-3.5.3 cloudpickle-3.1.3 cuda-bindings-13.4.4 cuda-pathfinder-1.8.3 cuda-toolkit-[ip] entrypoints-0.3 filelock-4.1.0 flake8-3.7.9 fsspec-2026.9.0 ftfy-6.3.1 future-1.0.0 gdown-7.0.1 idna-3.22 isort-4.3.21 jinja2-3.1.6 joblib-1.6.0 littleutils-0.2.4 mccabe-0.6.1 mpmath-1.3.0 networkx-3.4.2 numpy-2.2.6 nvidia-cublas-[ip] nvidia-cuda-cupti-13.0.85 nvidia-cuda-nvrtc-13.0.88 nvidia-cuda-runtime-13.0.96 nvidia-cudnn-cu13-[ip] nvidia-cufft-[ip] nvidia-cufile-[ip] nvidia-curand-[ip] nvidia-cusolver-[ip] nvidia-cusparse-[ip] nvidia-cusparselt-cu13-0.8.1 nvidia-nccl-cu13-2.30.7 nvidia-nvjitlink-13.5.79 nvidia-nvshmem-cu13-3.4.5 nvidia-nvtx-13.0.85 ogb-1.3.6 outdated-0.2.2 pandas-2.3.3 pillow-12.3.0 pycodestyle-2.5.0 pyflakes-2.1.1 python-dateutil-3.0.0 pytz-2026.6 regex-2026.9.29 requests-2.34.2 scikit-learn-1.7.2 scipy-1.15.3 six-1.17.0 soupsieve-2.10 sympy-1.14.0 tabulate-0.10.0 threadpoolctl-3.8.0 torch-2.14.1 torchvision-0.29.2 tqdm-4.70.2 triton-3.8.0 typing-extensions-4.16.0 tzdata-2026.6 urllib3-2.8.1 wcwidth-0.9.7 wilds-1.2.2 yacs-0.1.8 yapf-0.29.0
++ step torch
+++ date -u +%FT%TZ
++ echo '=== STEP torch 2027-01-01T01:39:38Z'
+=== STEP torch 2027-01-01T01:39:38Z
++ pip install --no-cache-dir torch==2.0.1 torchaudio==2.0.2 torchvision==0.15.2
++ tail -3
+      Successfully uninstalled torchvision-0.29.2
+
+Successfully installed cmake-4.5.2 lit-23.1.8 nvidia-cublas-cu11-[ip] nvidia-cuda-cupti-cu11-11.7.101 nvidia-cuda-nvrtc-cu11-11.7.99 nvidia-cuda-runtime-cu11-11.7.99 nvidia-cudnn-cu11-[ip] nvidia-cufft-cu11-[ip] nvidia-curand-cu11-[ip] nvidia-cusolver-cu11-[ip] nvidia-cusparse-cu11-[ip] nvidia-nccl-cu11-2.14.3 nvidia-nvtx-cu11-11.7.91 torch-2.0.1 torchaudio-2.0.2 torchvision-0.15.2 triton-2.0.0
++ step check
+++ date -u +%FT%TZ
++ echo '=== STEP check 2027-01-01T01:40:49Z'
+=== STEP check 2027-01-01T01:40:49Z
++ python -c 'import torch,torchvision,numpy; print(torch.__version__,torchvision.__version__,numpy.__version__,torch.cuda.is_available(),torch.cuda.get_device_name(0)); x=torch.ones(3).cuda(); print((x+1).cpu().numpy())'
+
+A module that was compiled using NumPy 1.x cannot be run in
+NumPy 2.2.6 as it may crash. To support both 1.x and 2.x
+versions of NumPy, modules must be compiled with NumPy 2.0.
+Some module may need to rebuild instead e.g. with 'pybind11>=2.12'.
+
+If you are a user of the module, the easiest solution will be to
+downgrade to 'numpy<2' or try to upgrade the affected module.
+We expect that some modules will need time to support NumPy 2.
+
+Traceback (most recent call last):  File "<string>", line 1, in <module>
+  File "/home/user/stata/venv/lib/python3.10/site-packages/torchvision/__init__.py", line 6, in <module>
+    from torchvision import datasets, io, models, ops, transforms, utils
+  File "/home/user/stata/venv/lib/python3.10/site-packages/torchvision/models/__init__.py", line 17, in <module>
+    from . import detection, optical_flow, quantization, segmentation, video
+  File "/home/user/stata/venv/lib/python3.10/site-packages/torchvision/models/detection/__init__.py", line 1, in <module>
+    from .faster_rcnn import *
+  File "/home/user/stata/venv/lib/python3.10/site-packages/torchvision/models/detection/faster_rcnn.py", line 16, in <module>
+    from .anchor_utils import AnchorGenerator
+  File "/home/user/stata/venv/lib/python3.10/site-packages/torchvision/models/detection/anchor_utils.py", line 10, in <module>
+    class AnchorGenerator(nn.Module):
+  File "/home/user/stata/venv/lib/python3.10/site-packages/torchvision/models/detection/anchor_utils.py", line 63, in AnchorGenerator
+    device: torch.device = torch.device("cpu"),
+/home/user/stata/venv/lib/python3.10/site-packages/torchvision/models/detection/anchor_utils.py:63: UserWarning: Failed to initialize NumPy: _ARRAY_API not found (Triggered internally at ../torch/csrc/utils/tensor_numpy.cpp:84.)
+  device: torch.device = torch.device("cpu"),
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+RuntimeError: Numpy is not available
+2.0.1+cu117 0.15.2+cu117 2.2.6 True NVIDIA L4
++ echo CHECK_FAILED
+CHECK_FAILED
++ pip freeze
++ step dtd
+++ date -u +%FT%TZ
++ echo '=== STEP dtd 2027-01-01T01:40:55Z'
+=== STEP dtd 2027-01-01T01:40:55Z
++ cd /home/user/stata/data
++ '[' -d DTD/images ']'
++ '[' -f DTD/split_zhou_DescribableTextures.json ']'
++ gdown -q 1u3_QfB467jqHgNXC00UIzbLZRQCg2S7x -O DTD/split_zhou_DescribableTextures.json
++ find DTD/images -type f
++ wc -l
+5641
++ md5sum DTD/split_zhou_DescribableTextures.json
+02ff57f1bbd002a43320737a3ecbc113  DTD/split_zhou_DescribableTextures.json
++ step clip
+++ date -u +%FT%TZ
++ echo '=== STEP clip 2027-01-01T01:40:56Z'
+=== STEP clip 2027-01-01T01:40:56Z
++ mkdir -p /home/user/.cache/clip
++ U=https://openaipublic.azureedge.net/clip/models/5806e77cd80f8b59890b7e101eabd078d9fb84e6937f9e85e4ecb61988df416f/ViT-B-16.pt
++ '[' -f /home/user/.cache/clip/ViT-B-16.pt ']'
++ curl -sSfL -o /home/user/.cache/clip/ViT-B-16.pt https://openaipublic.azureedge.net/clip/models/5806e77cd80f8b59890b7e101eabd078d9fb84e6937f9e85e4ecb61988df416f/ViT-B-16.pt
++ sha256sum /home/user/.cache/clip/ViT-B-16.pt
+5806e77cd80f8b59890b7e101eabd078d9fb84e6937f9e85e4ecb61988df416f  /home/user/.cache/clip/ViT-B-16.pt
++ df -h /
++ tail -1
+/dev/root       146G  129G   17G  89% /
++ echo SETUP_OK
+SETUP_OK
+
