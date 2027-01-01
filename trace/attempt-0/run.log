@@ -1,0 +1,36 @@
++ python3 main.py --root_path /home/user/stata/data --dataset dtd --method StatA --backbone vit_b16 --batch_size 64 --num_class_eff_min 1 --num_class_eff_max 4 --n_tasks 50
+WARNING: All log messages before absl::InitializeLog() is called are written to STDERR
+I0000 00:00:1798768095.398442    2794 pjrt_api.cc:119] GetPjrtApi was found for TPU at /home/user/stata/venv/lib/python3.12/site-packages/libtpu/libtpu.so
+I0000 00:00:1798768098.477713    2794 device_rt.cc:178] PjRt runtime initialization deferred for tpu
+Successfully renamed PrivateUse1 backend to 'tpu'. Device: device(type='tpu')
+Registered Python module for 'tpu'.
+Device type: tpu, Device index: default
+Initializing TPU distributed runtime
+I0000 00:00:1798768098.479843    2794 libtpu_version.cc:63] Setting libtpu version to: 0.0.55
+I0000 00:00:1798768100.521398    2794 pjrt_api.cc:168] The PJRT plugin has PJRT API version 0.120. The framework PJRT API version is 0.117.
+[libtpu] init: build=libtpu_lts_20261215_a_RC01 cl=1045660263 accelerator_type=v5litepod-1 worker_id=0 --deepsea_chips_per_host_bounds=1,1,1 --deepsea_host_bounds=1,1,1 --deepsea_hal_included_devicepaths= --deepsea_hal_included_devs=0 --runtime_metric_service_port=8431 --deepsea_slice_builder_worker_port=8471 --deepsea_slice_builder_worker_addresses=(1)[10.206.0.3:8471]
+I0000 00:00:1798768101.484343    2794 pjrt_c_api_client.cc:188] PjRtCApiClient created.
+/home/user/stata/venv/lib/python3.12/site-packages/torch/jit/_serialization.py:176: FutureWarning: `torch.jit.load` is deprecated. Please switch to `torch.export`.
+  warnings.warn(
+Traceback (most recent call last):
+  File "/home/user/stata/repo/main.py", line 252, in <module>
+    main()
+  File "/home/user/stata/repo/main.py", line 104, in main
+    test_features, test_labels, clip_prototypes = get_all_features(args, test_loader, dataset, clip_model)
+                                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/stata/repo/utils.py", line 74, in get_all_features
+    clip_prototypes = clip_classifier(dataset.classnames, dataset.template, clip_model, reduce=None)
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/stata/repo/utils.py", line 57, in clip_classifier
+    texts = clip.tokenize(texts).cuda()
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/stata/venv/lib/python3.12/site-packages/torch/cuda/__init__.py", line 609, in _lazy_init
+    raise AssertionError("Torch not compiled with CUDA enabled")
+AssertionError: Torch not compiled with CUDA enabled
+I0000 00:00:1798768109.868894    2794 compilation_cache.cc:356] Compilation cache evicted.
+I0000 00:00:1798768109.868918    2794 compilation_cache.cc:211] CompilationCache final stats: num_cache_reqs=0
+num_cache_hits=0 {NA}
+num_compilations=0
+num_unbounded_dynamic_hits=0
+peak_compilation_memory_bytes=unknown
+
