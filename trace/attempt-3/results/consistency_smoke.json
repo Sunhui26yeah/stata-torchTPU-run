@@ -1,0 +1,31 @@
+{
+ "checks": {
+  "S1 FINAL Accuracy (50 tasks)": {
+   "tpu": 44.9167,
+   "gpu": 44.8229,
+   "difference": 0.09380000000000166,
+   "threshold": 2.0,
+   "unit": "points",
+   "pass": true
+  },
+  "S2 ZERO-shot Accuracy (50 tasks)": {
+   "tpu": 40.3889,
+   "gpu": 40.75,
+   "difference": -0.3611000000000004,
+   "threshold": 1.0,
+   "unit": "points",
+   "pass": true
+  },
+  "S3 outputs (both accuracies finite, exit 0)": {
+   "tpu": "exit=0",
+   "gpu": "exit=0",
+   "difference": null,
+   "threshold": "present",
+   "unit": "-",
+   "pass": true
+  }
+ },
+ "informational": {
+  "feature_compare_error": "No module named 'torch'"
+ }
+}

@@ -1,0 +1,13 @@
+      Final Results         
+============================
+Dataset:         dtd
+Method:          StatA
+Backbone:        vit_b16
+Number of Tasks: 50
+Batch Size:      64
+Online Setting:  No
+Effective Classes Min: 1
+Effective Classes Max: 4
+----------------------------
+ZERO-shot Accuracy: 40.3889
+FINAL Accuracy:     44.9167
