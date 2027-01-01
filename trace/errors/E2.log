@@ -1,0 +1,14 @@
+##### occurrence at 2027-01-01T01:21:59Z on local: gcloud compute instances start issta-g2 --zone=us-east4-a
+ERROR: (gcloud.compute.instances.start) There was a problem refreshing your current auth tokens: Reauthentication failed. cannot prompt during non-interactive execution.
+Please run:
+
+  $ gcloud auth login
+
+to obtain new credentials.
+
+If you have already logged in with a different account, run:
+
+  $ gcloud config set account ACCOUNT
+
+to select an already authenticated account to use.
+
