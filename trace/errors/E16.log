@@ -1,0 +1,5 @@
+##### occurrence at 2027-01-01T02:06:15Z on local: python3 -c 'import matplotlib, numpy'
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+ModuleNotFoundError: No module named 'matplotlib'
+
