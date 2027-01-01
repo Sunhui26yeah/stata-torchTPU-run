@@ -24,8 +24,13 @@ def build_affinity_matrix(query_features, n_neighbors):
     row_indices = torch.arange(num_rows).unsqueeze(1).repeat(1, n_neighbors).flatten()
     col_indices = knn_index.flatten()
     values = affinity[row_indices, col_indices].to(device)
-    W = torch.sparse_coo_tensor(torch.stack([row_indices, col_indices]).to(device), values, size=(num_rows, num_cols),
-                                device=device)
+    if device.type == 'cuda':
+        W = torch.sparse_coo_tensor(torch.stack([row_indices, col_indices]).to(device), values, size=(num_rows, num_cols),
+                                    device=device)
+    else:
+        # TorchTPU has no sparse kernels: same entries (unique (row, kNN col) pairs) in a dense N x N matrix
+        W = torch.zeros((num_rows, num_cols), dtype=values.dtype, device=device)
+        W[row_indices.to(device), col_indices.to(device)] = values
     return W
 
 
