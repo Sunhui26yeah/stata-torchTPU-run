@@ -83,6 +83,8 @@ def main():
     if args.method in ['TDA', 'DMN', 'tent'] and not(args.online):
         raise ValueError(f'Got method {args.method} which is only supported for the online setting, but got args.online = {args.online}.')
     set_random_seed(args.seed) # for reproducibility
+    # PyTorch's default matmul precision (as on the GPU). TorchTPU otherwise runs fp16/fp32 matmuls with bf16 passes ('medium').
+    torch.set_float32_matmul_precision('highest')
     
     if not args.cache_dir:
         args.cache_dir = os.path.join('./caches', args.dataset)
