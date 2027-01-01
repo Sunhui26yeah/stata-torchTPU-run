@@ -1,0 +1,16 @@
+{
+ "attempt": 0,
+ "type": "smoke",
+ "sha": "b38a892696ebe06a32642b6fc68082a504a51483",
+ "branch": "attempt-0",
+ "pr": 6,
+ "start_utc": "2027-01-01T01:47:59Z",
+ "end_utc": "2027-01-01T01:48:31Z",
+ "exit_code": 1,
+ "wall_time_s": 32,
+ "consistency": {},
+ "consistent": "not applicable",
+ "error_first_line": "AssertionError: Torch not compiled with CUDA enabled",
+ "fixes_issue": null,
+ "opened_issue": 8
+}
