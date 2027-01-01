@@ -9,12 +9,12 @@
  "dedup": "by message id",
  "sources": "trace_local/agent (main session and 1 subagent transcript)",
  "total": {
-  "api_calls": 126,
-  "input": 254,
-  "cache_write": 304425,
-  "cache_read": 20030770,
-  "output": 119232,
-  "cost_usd": 8.83
+  "api_calls": 133,
+  "input": 268,
+  "cache_write": 318968,
+  "cache_read": 21776729,
+  "output": 131466,
+  "cost_usd": 9.54
  },
  "phases": {
   "selection_setup": {
@@ -39,20 +39,20 @@
   },
   "reporting": {
    "start_utc": "2027-01-01T02:03:33Z",
-   "end_utc": "2027-01-01T02:07:10Z",
-   "api_calls": 14,
-   "input": 28,
-   "cache_write": 16866,
-   "cache_read": 3282802,
-   "output": 12551,
-   "cost_usd": 1.04
+   "end_utc": "2027-01-01T02:08:40Z",
+   "api_calls": 21,
+   "input": 42,
+   "cache_write": 31409,
+   "cache_read": 5028761,
+   "output": 24785,
+   "cost_usd": 1.75
   }
  },
  "agent_operation_time_s": {
   "selection_setup": 1763,
   "migration": 710,
-  "reporting": 217,
-  "total": 2690
+  "reporting": 307,
+  "total": 2780
  },
  "excluded_intervals": [
   {

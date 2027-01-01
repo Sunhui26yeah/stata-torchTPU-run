@@ -106,8 +106,8 @@ There were **16 distinct errors and 26 occurrences**.
 |---|---|---|---|---|---|---|---|
 | selection_setup | 64 | 130 | 225,439 | 7,378,596 | 56,681 | $4.41 | 29 min 23 s |
 | migration | 48 | 96 | 62,120 | 9,369,372 | 50,000 | $3.37 | 11 min 50 s |
-| reporting | 14 | 28 | 16,866 | 3,282,802 | 12,551 | $1.04 | 3 min 37 s |
-| total | 126 | 254 | 304,425 | 20,030,770 | 119,232 | $8.83 | 44 min 50 s |
+| reporting | 21 | 42 | 31,409 | 5,028,761 | 24,785 | $1.75 | 5 min 07 s |
+| total | 133 | 268 | 318,968 | 21,776,729 | 131,466 | $9.54 | 46 min 20 s |
 <!-- /USAGE -->
 
 Operation time excludes every GPU/TPU run (launch to end) and the wait for the user's reply.
