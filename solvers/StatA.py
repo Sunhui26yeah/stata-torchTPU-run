@@ -1,6 +1,7 @@
 import torch
 import torch.nn.functional as F
 import torch.nn as nn
+from utils import DEVICE
 
 
 
@@ -164,9 +165,9 @@ def update_beta(z, alpha, soft=False):
 
 def StatA_solver(query_features, query_labels, clip_prototypes, alpha=1, soft_beta=False, lambda_y_hat=1, lambda_laplacian=1, n_neighbors=3, max_iter=10):
     
-    query_labels = query_labels.cuda().float()
-    clip_prototypes = clip_prototypes.cuda().float()
-    query_features = query_features.cuda().float()
+    query_labels = query_labels.to(DEVICE).float()
+    clip_prototypes = clip_prototypes.to(DEVICE).float()
+    query_features = query_features.to(DEVICE).float()
     
     ##########
     # Z init #
@@ -190,7 +191,7 @@ def StatA_solver(query_features, query_labels, clip_prototypes, alpha=1, soft_be
     cov = cov.unsqueeze(0).repeat(y_hat.size(-1), 1) 
     init_covariance = cov
 
-    adapter = Gaussian(mu=mu, cov=cov).cuda()
+    adapter = Gaussian(mu=mu, cov=cov).to(DEVICE)
     
     ###################
     # Affinity matrix #
