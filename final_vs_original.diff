@@ -1,0 +1,242 @@
+# final_vs_original.diff — final main (a2dbc67) vs commit 1 (b352eeb, upstream StatA @ 2635f93), excluding trace/
+# Summary: 5 files changed; 3 original files modified (main.py +3/-1, solvers/StatA.py +12/-6, utils.py +11/-8 = +26/-15);
+#          2 new files (scripts/tpu/run_tpu.sh +8, SELECTION.md +66). Report files (REPORT.md, MIGRATION_LOG.md, curves.pdf, attempts.jsonl) are added after this diff.
+
+diff --git a/SELECTION.md b/SELECTION.md
+new file mode 100644
+index 0000000..7f1818f
+--- /dev/null
++++ b/SELECTION.md
+@@ -0,0 +1,66 @@
++SLUG: `stata`
++
++# SELECTION — StatA (Realistic Test-Time Adaptation of Vision-Language Models, CVPR 2025)
++
++- Paper: https://arxiv.org/abs/2501.03729 (v1, read as HTML)
++- Code: https://github.com/MaxZanella/StatA @ `2635f9355f9389756064becb5d9ed54c2756809c` (commit 1 of this repository)
++- Target: TPU v5e-1 (`issta-v5e1`, us-south1-a) with TorchTPU 0.3.0. Reference: NVIDIA L4 (`issta-g2`, us-east4-a), original code.
++
++## What the experiments are
++
++StatA is training-free. `main.py` (1) encodes every test image and the class prompts with a frozen CLIP model (fp16 on the GPU), then (2) samples `n_tasks` realistic batches with `BatchSampler` (numpy RNG, seed 1) and, for each batch, runs the StatA transductive solver (10 iterations of Gaussian-likelihood + kNN-Laplacian + anchor-regularized updates) and scores the zero-shot and adapted predictions. It prints two numbers, averaged over tasks: `ZERO-shot Accuracy` (CLIP) and `FINAL Accuracy` (StatA). There is no training loss, no checkpoint, and no intermediate evaluation; the only per-run artefacts besides the log are the cached feature tensors `caches/<dataset>/test_f.pt`, `test_l.pt`.
++
++The headline claim (abstract, Table 1, Table 2): StatA improves on zero-shot CLIP in *every* realistic scenario, in particular when a batch contains only a few of the classes (where other transductive methods collapse).
++
++## Candidates
++
++All rows use `main.py` with ViT-B/16 (the paper's backbone). Time = estimate for one full run on one accelerator (Table 3: CLIP inference dominates; ImageNet 50k images ≈ 5 min on an RTX 3090, StatA ≈ seconds per batch).
++
++| # | Scenario (paper) | Dataset (test size) | Paper CLIP → StatA | Est. run time | Fits v5e-1 (16 GB) | Script | Data availability |
++|---|---|---|---|---|---|---|---|
++| 1 | Table 1(a) Very Low, B=64, K_eff 1–4, 1000 tasks | **DTD** (1,692, 47 cl.) | 43.5 → 46.1 | < 10 min | yes (ViT-B/16 fp16 ≈ 0.3 GB, features 1692×512) | `scripts/StatA_batch.sh` (first loop) | robots.ox.ac.uk tarball (625 MB, HTTP 200) + split JSON on Google Drive (HTTP 200) |
++| 2 | same, Very Low | EuroSAT (8,100, 10 cl.) | 48.3 → 56.8 | < 10 min | yes | same | official URL `madm.dfki.de` unreachable (HTTP 000), Zenodo mirror rate-limited (HTTP 429) |
++| 3 | same, Very Low | Oxford Pets (3,669, 37 cl.) | 89.1 → 95.5 | < 10 min | yes | same | 792 MB tarball OK; TPU VM disk has 5.7 GB free |
++| 4 | Table 1(c) All classes, B=-1 | DTD | 43.5 → 48.4 | < 5 min | yes | same (third loop) | as #1 |
++| 5 | Table 1(a), any scenario | ImageNet (50,000) | 66.6 → 72.9 | ≈ 15–30 min | yes | same | needs ImageNet registration; `main.py` ImageNet branch uses an undefined `cfg` (crashes as shipped) |
++| 6 | Table 2 online, B=128, γ=0.01, 100 tasks | DTD | 43.5 → 46.8 | < 10 min | yes | `scripts/StatA_online.sh` | as #1; `OnlineSampler` uses an unseeded `np.random.default_rng()` → GPU and TPU would see different streams |
++
++## Chosen: candidate 1 — DTD, Very Low (B=64, K_eff ∈ [1,4]), 1000 tasks
++
++Rationale: the "Very Low" batch scenario is the paper's signature setting (Table 1(a), Fig. 1 of the README: few effective classes per batch, where Dirichlet/ZLaP/TransCLIP degrade and StatA still improves), it has a per-dataset number in Table 1(a), and the repository ships the exact command in `scripts/StatA_batch.sh`. A full run is a few minutes on one accelerator and trivially fits 16 GB. DTD is chosen over EuroSAT (larger reported gain) because EuroSAT's official download is dead and its mirror rate-limits, and over Pets/ImageNet for disk space and registration. Batch (not online) mode is chosen because `BatchSampler` draws from the seeded global numpy RNG, so the GPU and TPU runs evaluate exactly the same 1000 batches — which makes a tight cross-hardware comparison possible; the online sampler is unseeded.
++
++### Exact command (from `scripts/StatA_batch.sh`, batch_size 64, first K_eff pair)
++
++```bash
++python3 main.py --root_path "$DATA" --dataset dtd --method StatA --backbone vit_b16 \
++                --batch_size 64 --num_class_eff_min 1 --num_class_eff_max 4 --n_tasks 1000
++```
++
++Hyperparameters (all repository defaults, `main.py::get_arguments` / `get_hp`): seed 1; alpha 1.0; lambda_y_hat 1; lambda_laplacian 1.0; n_neighbors 3; hard beta (`soft_beta` False); max_iter 10; CLIP ViT-B/16 in fp16 (the GPU path of `clip.load`), solver in fp32 (`.float()` in `StatA_solver`); feature-extraction loader batch 64, 8 workers; template `'{} texture'`; evaluation set = DTD test split of `split_zhou_DescribableTextures.json` (1,692 images). `$DATA/DTD/` holds `images/` and the split JSON (the code reads `root/DTD`, upper case).
++
++- **Smoke caps:** `--n_tasks 50` (the first 50 of the 1000 batches, identical indices because the sampler is seeded). Everything else unchanged. There is no checkpoint or separate evaluation step; the smoke run exercises every code path of the full run (model download/load, text encoding, full feature extraction, sampler, solver, scoring).
++- **Full:** the command above, unmodified.
++- dtype on TPU: CLIP stays fp16 as on the GPU (it must not fall into `clip.load`'s CPU branch, which casts to fp32); solver fp32.
++
++## Consistency criteria (Part A.3) — fixed before the first TPU run
++
++Reference: one GPU full run of the original code on the L4 with the same seed (1). The two runs see the same 1000 batches, so differences come only from numerics (fp16 CLIP kernels, matmul/top-k/exp implementations), which can flip the prediction of a sample close to a decision boundary or change a kNN neighbour.
++
++Full run (all must pass):
++
++| ID | Metric | Threshold | Justification |
++|---|---|---|---|
++| F1 | `FINAL Accuracy` (StatA, mean over 1000 tasks), \|TPU − GPU\| | ≤ 0.5 points | Table 1(a) reports one decimal; StatA's gain over CLIP on DTD Very Low is +2.6 points (43.5 → 46.1) and the average gain in this column is +5.2. A 0.5-point band is under 1/5 of the effect being claimed and is about 0.3 flipped samples per 64-sample batch on average — far more than fp16-level feature noise should cause, far less than any real behavioural change. |
++| F2 | `ZERO-shot Accuracy` (CLIP), \|TPU − GPU\| | ≤ 0.3 points | Pure fp16 CLIP inference on identical images; only near-tie predictions may flip. Tighter than F1 because no iterative solver amplifies differences. |
++| F3 | TPU `FINAL − ZERO-shot` (StatA gain) | ≥ +1.3 points | Half of the paper's +2.6-point DTD gain (Table 1(a)): the headline effect — StatA improves over CLIP in the Very Low scenario — must reproduce on the TPU. |
++| F4 | Outputs | the "Final Results" block with both accuracies printed, finite, exit 0 | A.1 |
++
++Informational (not pass/fail): each run's accuracies vs the paper (43.5 / 46.1), and the cosine similarity between the TPU and GPU cached image features (`test_f.pt`).
++
++Smoke check (50 tasks; looser because 50 tasks average over fewer samples, one flip = 1/64/50 ≈ 0.03 pt but solver divergence on a batch can move that batch by several points):
++
++| ID | Metric | Threshold |
++|---|---|---|
++| S1 | `FINAL Accuracy` \|TPU − GPU\| | ≤ 2.0 points |
++| S2 | `ZERO-shot Accuracy` \|TPU − GPU\| | ≤ 1.0 point |
++| S3 | Outputs | both accuracies printed, finite, exit 0 |
+diff --git a/main.py b/main.py
+index f9bf955..70109d9 100644
+--- a/main.py
++++ b/main.py
+@@ -83,6 +83,8 @@ def main():
+     if args.method in ['TDA', 'DMN', 'tent'] and not(args.online):
+         raise ValueError(f'Got method {args.method} which is only supported for the online setting, but got args.online = {args.online}.')
+     set_random_seed(args.seed) # for reproducibility
++    # PyTorch's default matmul precision (as on the GPU). TorchTPU otherwise runs fp16/fp32 matmuls with bf16 passes ('medium').
++    torch.set_float32_matmul_precision('highest')
+     
+     if not args.cache_dir:
+         args.cache_dir = os.path.join('./caches', args.dataset)
+@@ -94,7 +96,7 @@ def main():
+                  'vit_b16': 'ViT-B/16',
+                  'vit_b32': 'ViT-B/32',
+                  'vit_l14': 'ViT-L/14'}
+-    clip_model, preprocess = clip.load(backbones[args.backbone])
++    clip_model, preprocess = clip.load(backbones[args.backbone], device=DEVICE)  # on the accelerator, so CLIP keeps its fp16 weights (the CPU branch of clip.load casts to fp32)
+     clip_model.eval()
+ 
+     # Prepare dataset
+diff --git a/scripts/tpu/run_tpu.sh b/scripts/tpu/run_tpu.sh
+new file mode 100755
+index 0000000..81923f8
+--- /dev/null
++++ b/scripts/tpu/run_tpu.sh
+@@ -0,0 +1,8 @@
++#!/bin/bash
++# run_tpu.sh smoke|full : the command of SELECTION.md on the TPU VM (TorchTPU venv ~/stata/venv); smoke caps --n_tasks to 50, nothing else
++TYPE=$1; N=1000; [ "$TYPE" = smoke ] && N=50
++cd ~/stata/repo; . ~/stata/venv/bin/activate
++export PYTHONUNBUFFERED=1
++set -x
++python3 main.py --root_path ~/stata/data --dataset dtd --method StatA --backbone vit_b16 \
++                --batch_size 64 --num_class_eff_min 1 --num_class_eff_max 4 --n_tasks $N
+diff --git a/solvers/StatA.py b/solvers/StatA.py
+index 78687e2..e412383 100644
+--- a/solvers/StatA.py
++++ b/solvers/StatA.py
+@@ -1,6 +1,7 @@
+ import torch
+ import torch.nn.functional as F
+ import torch.nn as nn
++from utils import DEVICE
+ 
+ 
+ 
+@@ -23,8 +24,13 @@ def build_affinity_matrix(query_features, n_neighbors):
+     row_indices = torch.arange(num_rows).unsqueeze(1).repeat(1, n_neighbors).flatten()
+     col_indices = knn_index.flatten()
+     values = affinity[row_indices, col_indices].to(device)
+-    W = torch.sparse_coo_tensor(torch.stack([row_indices, col_indices]).to(device), values, size=(num_rows, num_cols),
+-                                device=device)
++    if device.type == 'cuda':
++        W = torch.sparse_coo_tensor(torch.stack([row_indices, col_indices]).to(device), values, size=(num_rows, num_cols),
++                                    device=device)
++    else:
++        # TorchTPU has no sparse kernels: same entries (unique (row, kNN col) pairs) in a dense N x N matrix
++        W = torch.zeros((num_rows, num_cols), dtype=values.dtype, device=device)
++        W[row_indices.to(device), col_indices.to(device)] = values
+     return W
+ 
+ 
+@@ -164,9 +170,9 @@ def update_beta(z, alpha, soft=False):
+ 
+ def StatA_solver(query_features, query_labels, clip_prototypes, alpha=1, soft_beta=False, lambda_y_hat=1, lambda_laplacian=1, n_neighbors=3, max_iter=10):
+     
+-    query_labels = query_labels.cuda().float()
+-    clip_prototypes = clip_prototypes.cuda().float()
+-    query_features = query_features.cuda().float()
++    query_labels = query_labels.to(DEVICE).float()
++    clip_prototypes = clip_prototypes.to(DEVICE).float()
++    query_features = query_features.to(DEVICE).float()
+     
+     ##########
+     # Z init #
+@@ -190,7 +196,7 @@ def StatA_solver(query_features, query_labels, clip_prototypes, alpha=1, soft_be
+     cov = cov.unsqueeze(0).repeat(y_hat.size(-1), 1) 
+     init_covariance = cov
+ 
+-    adapter = Gaussian(mu=mu, cov=cov).cuda()
++    adapter = Gaussian(mu=mu, cov=cov).to(DEVICE)
+     
+     ###################
+     # Affinity matrix #
+diff --git a/utils.py b/utils.py
+index 12d47c1..9802d14 100644
+--- a/utils.py
++++ b/utils.py
+@@ -5,11 +5,14 @@ import torch.nn.functional as F
+ import os
+ import clip
+ 
++# Accelerator: CUDA when present (original behaviour), otherwise the TorchTPU device (torch_tpu registers 'tpu' when torch is imported)
++DEVICE = 'cuda' if torch.cuda.is_available() else 'tpu'
++
+ 
+ def cls_acc(output, target, topk=1):
+     pred = output.topk(topk, 1, True, True)[1].t()
+     correct = pred.eq(target.view(1, -1).expand_as(pred))
+-    acc = float(correct[: topk].reshape(-1).float().sum(0, keepdim=True).cpu().numpy())
++    acc = correct[: topk].reshape(-1).float().sum(0, keepdim=True).cpu().item()  # .item(): NumPy >= 2 (required by torch_tpu) rejects float() of a 1-D array
+     acc = 100 * acc / target.shape[0]
+     return acc
+ 
+@@ -28,7 +31,7 @@ def clip_classifier(classnames, template, clip_model, reduce='mean', gpt=False,
+                     name = name.replace('_', ' ')
+                     
+                     texts = [t.format(name) for t in template]
+-                    texts = clip.tokenize(texts).cuda()
++                    texts = clip.tokenize(texts).to(DEVICE)
+         
+                     class_embeddings = clip_model.encode_text(texts)
+                     class_embeddings /= class_embeddings.norm(dim=-1, keepdim=True)
+@@ -54,7 +57,7 @@ def clip_classifier(classnames, template, clip_model, reduce='mean', gpt=False,
+                     texts = template[classname]
+                 else:
+                     texts = [t.format(classname)  for t in template]
+-                texts = clip.tokenize(texts).cuda()
++                texts = clip.tokenize(texts).to(DEVICE)
+     
+                 class_embeddings = clip_model.encode_text(texts)
+                 class_embeddings /= class_embeddings.norm(dim=-1, keepdim=True)
+@@ -66,7 +69,7 @@ def clip_classifier(classnames, template, clip_model, reduce='mean', gpt=False,
+                     class_embeddings /= class_embeddings.norm(dim=1, keepdim=True)
+                     clip_weights.append(class_embeddings)
+         
+-            clip_weights = torch.stack(clip_weights, dim=-1).cuda()
++            clip_weights = torch.stack(clip_weights, dim=-1).to(DEVICE)
+     return clip_weights
+ 
+ 
+@@ -93,12 +96,12 @@ def build_cache_model(cfg, clip_model, train_loader_cache, n_views=0, reduce=Non
+                 train_features = []
+                 train_labels = []
+                 for i, (images, target) in enumerate(tqdm(train_loader_cache)):
+-                    images = images.cuda()
++                    images = images.to(DEVICE)
+                     image_features = clip_model.encode_image(images)
+                     train_features.append(image_features)
+                     
+                     if augment_idx == 0:
+-                        target = target.cuda()
++                        target = target.to(DEVICE)
+                         cache_values.append(target)
+                         
+                 cache_keys.append(torch.cat(train_features, dim=0).unsqueeze(0))
+@@ -145,7 +148,7 @@ def pre_load_features(args, split, clip_model, loader, n_views=1):
+                 for i, (images, target) in enumerate(tqdm(loader)):
+                     if n_views == 1:
+                         
+-                        images, target = images.cuda(), target.cuda()
++                        images, target = images.to(DEVICE), target.to(DEVICE)
+                         
+                         
+                         image_features = clip_model.encode_image(images)
+@@ -156,7 +159,7 @@ def pre_load_features(args, split, clip_model, loader, n_views=1):
+                         features.append(image_features.cpu())
+                         labels.append(target.cpu())
+                     else:
+-                        images, target = images.cuda(), target.cuda()
++                        images, target = images.to(DEVICE), target.to(DEVICE)
+                         image_features = clip_model.encode_image(images)
+                         image_features /= image_features.norm(dim=-1, keepdim=True)
+                         if view == 0:
